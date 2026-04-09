@@ -1,0 +1,35 @@
+{
+  "name": "@rootz/mcp-sdk",
+  "version": "0.1.0",
+  "description": "SDK for integrating with Rootz MCP Server — sovereign AI archive, cross-model memory, and attestation",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tools": {
+      "types": "./dist/tools.d.ts",
+      "default": "./dist/tools.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test examples/test-connection.ts"
+  },
+  "keywords": ["rootz", "mcp", "ai-memory", "archive", "attestation", "data-wallet", "polygon"],
+  "author": "Rootz <dev@rootz.global>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rootz-global/rootz-mcp-sdk.git"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
