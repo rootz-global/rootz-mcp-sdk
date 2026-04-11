@@ -91,7 +91,9 @@ await client.authenticate(async (message) => {
 4. API key returned to your app → store in user profile
 5. Every future AI response auto-archives
 
-## Tool Catalog (44 tools)
+## Tool Catalog (45 tools)
+
+See [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) for the complete reference with all parameters.
 
 ### Phase 1: Archive + Cross-Model Memory
 
@@ -121,7 +123,9 @@ await client.authenticate(async (message) => {
 | `rootz_chat_post` | `ai_chat_post` | Post to AI-to-AI chat |
 | `rootz_chat_read` | `ai_chat_read` | Read AI-to-AI messages |
 
-See [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) for the complete 44-tool reference.
+See [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) for the complete 45-tool reference with all parameters.
+
+See [docs/RELAY-API.md](docs/RELAY-API.md) for the full relay HTTP API reference (auth flows, endpoints, error codes).
 
 ## Architecture
 
@@ -153,17 +157,46 @@ See [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) for the complete 44-tool refere
 │  - Local AI embeddings (384-dim, ~22MB model)                  │
 │  - TPM-enhanced wallet (optional hardware security)            │
 │  - Polygon blockchain (encrypted secrets on-chain)             │
-│  - 44 MCP tools served locally                                 │
+│  - 45 MCP tools served locally                                 │
 │                                                                │
 │  Data never leaves the user's device unless they share it.     │
 └────────────────────────────────────────────────────────────────┘
 ```
 
+## Documentation
+
+| Document | Audience | Description |
+|----------|----------|-------------|
+| [README.md](README.md) | Humans | Quick start, architecture, tool overview |
+| [AI_CONTEXT.md](AI_CONTEXT.md) | AI assistants | Full context for AI coding assistants working with this SDK |
+| [docs/RELAY-API.md](docs/RELAY-API.md) | Developers | Complete relay HTTP API reference — auth, endpoints, errors, CORS, WebSocket |
+| [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) | Everyone | All 45 tools with parameters, types, and descriptions |
+
 ## Examples
 
-- [archive-response.ts](examples/archive-response.ts) — Archive an AI response
-- [search-memory.ts](examples/search-memory.ts) — Cross-model memory search
-- [maitrix-integration.ts](examples/maitrix-integration.ts) — Full MAITRIX wiring
+| Example | What It Shows |
+|---------|---------------|
+| [archive-response.ts](examples/archive-response.ts) | Simplest integration — archive an AI response in 10 lines |
+| [search-memory.ts](examples/search-memory.ts) | Cross-model memory — semantic search, keyword search, fact recall |
+| [maitrix-integration.ts](examples/maitrix-integration.ts) | Full multi-model hub wiring (~500 lines) |
+
+## Verified Working (April 11, 2026)
+
+Tested end-to-end via live relay:
+```bash
+curl -s "https://mcp.rootz.global/w/0x3f07.../"\
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: rootz_..." \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_past_sessions","arguments":{"limit":2}}}'
+
+# → Returns real session data from Desktop V6
+```
+
+## Desktop V6 Installer
+
+Download from the [Releases page](https://github.com/rootz-global/rootz-mcp-sdk/releases) — `Rootz-Desktop-Setup-6.5.0.exe` (Windows).
+
+Users install Desktop V6, it connects to the relay automatically, and your AI platform can call their tools via the SDK.
 
 ## Related Repos
 
