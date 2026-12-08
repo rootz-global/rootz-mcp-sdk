@@ -16,21 +16,11 @@ import type {
   McpRequest,
   McpResponse,
   CreateArchiveParams,
-  CreateArchiveResult,
   SearchParams,
   SemanticSearchParams,
-  SearchResult,
   RecallFactsParams,
-  Fact,
-  WalletInfo,
-  ArchiveStats,
-  ShareLinkResult,
   WriteNoteParams,
   ChatPostParams,
-  ChatMessage,
-  Session,
-  SessionContext,
-  Archive,
 } from './types.js';
 
 export interface RootzMcpClientOptions {
@@ -42,6 +32,10 @@ export interface RootzMcpClientOptions {
   apiKey?: string;
   /** Request timeout in ms — default: 60000 */
   timeout?: number;
+  /** Optional extra headers sent on every relay request (e.g. tracing or proxy headers) */
+  headers?: Record<string, string>;
+  /** Optional custom fetch implementation (for proxies, edge runtimes, or testing) */
+  fetch?: typeof globalThis.fetch;
 }
 
 export type SignFunction = (message: string) => Promise<string>;
@@ -52,6 +46,8 @@ export class RootzMcpClient {
   private apiKey?: string;
   private token?: AuthToken;
   private timeout: number;
+  private customHeaders: Record<string, string>;
+  private fetchImpl: typeof globalThis.fetch;
   private requestId = 0;
 
   constructor(options: RootzMcpClientOptions) {
@@ -59,6 +55,8 @@ export class RootzMcpClient {
     this.wallet = options.wallet;
     this.apiKey = options.apiKey;
     this.timeout = options.timeout || 60_000;
+    this.customHeaders = options.headers ? { ...options.headers } : {};
+    this.fetchImpl = options.fetch || globalThis.fetch;
   }
 
   // ============================================
@@ -72,7 +70,7 @@ export class RootzMcpClient {
   async authenticate(sign: SignFunction): Promise<void> {
     // Step 1: Get challenge
     const challengeRes = await this.fetch<AuthChallenge>(
-      `${this.relayUrl}/auth/challenge?wallet=${this.wallet}`
+      `${this.relayUrl}/auth/challenge?wallet=${encodeURIComponent(this.wallet)}`
     );
 
     // Step 2: Sign the challenge
@@ -114,7 +112,7 @@ export class RootzMcpClient {
       params: { name, arguments: args },
     };
 
-    const mcpUrl = `${this.relayUrl}/w/${this.wallet}/mcp`;
+    const mcpUrl = `${this.relayUrl}/w/${encodeURIComponent(this.wallet)}/mcp`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'Accept': 'application/json, text/event-stream',
@@ -123,6 +121,9 @@ export class RootzMcpClient {
     if (this.apiKey) {
       headers['X-API-Key'] = this.apiKey;
     } else if (this.token) {
+      if (!this.isAuthenticated) {
+        throw new Error('Authentication token expired — call authenticate() again');
+      }
       headers['Authorization'] = `Bearer epistery:${this.token.token}`;
     }
 
@@ -143,7 +144,7 @@ export class RootzMcpClient {
       throw new Error(`MCP error ${mcpRes.error.code}: ${mcpRes.error.message}`);
     }
 
-    return mcpRes.result?.content?.[0]?.text || '';
+    return this.extractContentText(mcpRes.result?.content);
   }
 
   // ============================================
@@ -250,16 +251,25 @@ export class RootzMcpClient {
   // Internal helpers
   // ============================================
 
+  private extractContentText(content?: Array<{ type?: string; text?: string }>): string {
+    if (!Array.isArray(content) || content.length === 0) return '';
+    const texts = content
+      .filter((item): item is { type?: string; text: string } => typeof item?.text === 'string')
+      .map((item) => item.text);
+    return texts.join('\n');
+  }
+
   private async fetch<T>(url: string, init?: RequestInit): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeout);
 
     try {
-      const res = await globalThis.fetch(url, {
+      const res = await this.fetchImpl(url, {
         ...init,
         signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
+          ...this.customHeaders,
           ...(init?.headers || {}),
         },
       });
@@ -288,19 +298,26 @@ export class RootzMcpClient {
   }
 
   private parseSSE(raw: string): string {
-    const lines = raw.split('\n');
+    const lines = raw.split(/\r?\n/);
     for (const line of lines) {
       if (line.startsWith('data:')) {
+        let data: McpResponse & { content?: Array<{ type?: string; text?: string }> };
         try {
-          const data = JSON.parse(line.slice(5));
-          if (data?.result?.content?.[0]?.text) {
-            return data.result.content[0].text;
-          }
-          if (data?.content?.[0]?.text) {
-            return data.content[0].text;
-          }
+          data = JSON.parse(line.slice(5));
         } catch {
-          // skip malformed lines
+          // skip malformed or non-JSON SSE lines (e.g. [DONE])
+          continue;
+        }
+        if (data?.error) {
+          throw new Error(`MCP error ${data.error.code}: ${data.error.message}`);
+        }
+        const resultText = this.extractContentText(data?.result?.content);
+        if (resultText) {
+          return resultText;
+        }
+        const directText = this.extractContentText(data?.content);
+        if (directText) {
+          return directText;
         }
       }
     }

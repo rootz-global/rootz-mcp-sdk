@@ -23,5 +23,5 @@
 export { RootzMcpClient } from './client.js';
 export type { RootzMcpClientOptions, SignFunction } from './client.js';
 export { rootzTools, phase1Tools, phase2Tools, phase3Tools, toolNameMap } from './tools.js';
-export type { ToolDefinition } from './tools.js';
+export type { ToolDefinition, ToolParameterProperty } from './tools.js';
 export type * from './types.js';

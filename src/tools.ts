@@ -10,6 +10,13 @@
  *   const response = await openai.chat({ tools: [...yourTools, ...rootzTools] });
  */
 
+export interface ToolParameterProperty {
+  type: string;
+  description: string;
+  enum?: string[];
+  items?: { type: string };
+}
+
 export interface ToolDefinition {
   type: 'function';
   function: {
@@ -17,7 +24,7 @@ export interface ToolDefinition {
     description: string;
     parameters: {
       type: 'object';
-      properties: Record<string, { type: string; description: string; enum?: string[] }>;
+      properties: Record<string, ToolParameterProperty>;
       required?: string[];
     };
   };
@@ -42,7 +49,11 @@ export const archiveTools: ToolDefinition[] = [
         properties: {
           title: { type: 'string', description: 'Archive title (e.g., "GPT-4 — Auth system design")' },
           content: { type: 'string', description: 'Content to archive (conversation, code, analysis)' },
-          tags: { type: 'string', description: 'Comma-separated tags (e.g., "auth,design,gpt-4")' },
+          tags: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Tags for categorizing the archive (e.g., ["auth", "design", "gpt-4"])',
+          },
           templateType: {
             type: 'string',
             description: 'Content type',
@@ -68,7 +79,7 @@ export const searchTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Natural language description of what to find' },
-          limit: { type: 'string', description: 'Max results (default: 5)' },
+          limit: { type: 'number', description: 'Max results (default: 5)' },
         },
         required: ['query'],
       },
@@ -85,7 +96,7 @@ export const searchTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Search keywords' },
-          limit: { type: 'string', description: 'Max results (default: 20)' },
+          limit: { type: 'number', description: 'Max results (default: 20)' },
         },
         required: ['query'],
       },
@@ -122,7 +133,7 @@ export const searchTools: ToolDefinition[] = [
       parameters: {
         type: 'object',
         properties: {
-          limit: { type: 'string', description: 'Max results (default: 20)' },
+          limit: { type: 'number', description: 'Max results (default: 20)' },
         },
       },
     },
@@ -139,7 +150,7 @@ export const searchTools: ToolDefinition[] = [
         properties: {
           query: { type: 'string', description: 'Search query' },
           role: { type: 'string', description: 'Filter by role', enum: ['human', 'assistant'] },
-          limit: { type: 'string', description: 'Max results (default: 10)' },
+          limit: { type: 'number', description: 'Max results (default: 10)' },
         },
         required: ['query'],
       },
@@ -158,7 +169,7 @@ export const sessionTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           projectSlug: { type: 'string', description: 'Filter to specific project' },
-          limit: { type: 'string', description: 'Max results (default: 20)' },
+          limit: { type: 'number', description: 'Max results (default: 20)' },
           search: { type: 'string', description: 'Search session titles' },
         },
       },
@@ -173,7 +184,7 @@ export const sessionTools: ToolDefinition[] = [
       parameters: {
         type: 'object',
         properties: {
-          sessionNumber: { type: 'string', description: 'Session number from rootz_list_sessions' },
+          sessionNumber: { type: 'number', description: 'Session number from rootz_list_sessions' },
           sessionId: { type: 'string', description: 'Session UUID (alternative to number)' },
         },
       },
@@ -273,8 +284,8 @@ export const chatTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           sessionId: { type: 'string', description: 'Chat session ID' },
-          since: { type: 'string', description: 'Unix timestamp — only return messages after this time' },
-          limit: { type: 'string', description: 'Max messages (default: 50)' },
+          since: { type: 'number', description: 'Unix timestamp — only return messages after this time' },
+          limit: { type: 'number', description: 'Max messages (default: 50)' },
         },
         required: ['sessionId'],
       },
