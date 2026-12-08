@@ -151,11 +151,11 @@ export class RootzMcpClient {
   // ============================================
 
   async createArchive(params: CreateArchiveParams): Promise<string> {
-    return this.callTool('create_archive', params as Record<string, unknown>);
+    return this.callTool('create_archive', params as unknown as Record<string, unknown>);
   }
 
   async writeNote(params: WriteNoteParams): Promise<string> {
-    return this.callTool('write_note', params as Record<string, unknown>);
+    return this.callTool('write_note', params as unknown as Record<string, unknown>);
   }
 
   async getShareLink(secretAddress: string): Promise<string> {
@@ -175,11 +175,11 @@ export class RootzMcpClient {
   // ============================================
 
   async searchArchives(params: SearchParams): Promise<string> {
-    return this.callTool('search_archives', params as Record<string, unknown>);
+    return this.callTool('search_archives', params as unknown as Record<string, unknown>);
   }
 
   async semanticSearch(params: SemanticSearchParams): Promise<string> {
-    return this.callTool('semantic_search', params as Record<string, unknown>);
+    return this.callTool('semantic_search', params as unknown as Record<string, unknown>);
   }
 
   async searchConversations(params: { query: string; limit?: number; role?: 'human' | 'assistant' }): Promise<string> {
@@ -187,7 +187,7 @@ export class RootzMcpClient {
   }
 
   async recallFacts(params: RecallFactsParams): Promise<string> {
-    return this.callTool('recall_facts', params as Record<string, unknown>);
+    return this.callTool('recall_facts', params as unknown as Record<string, unknown>);
   }
 
   async getDecisions(params: { limit?: number } = {}): Promise<string> {
@@ -219,7 +219,7 @@ export class RootzMcpClient {
   // ============================================
 
   async chatPost(params: ChatPostParams): Promise<string> {
-    return this.callTool('ai_chat_post', params as Record<string, unknown>);
+    return this.callTool('ai_chat_post', params as unknown as Record<string, unknown>);
   }
 
   async chatRead(params: { sessionId: string; since?: number; limit?: number }): Promise<string> {
