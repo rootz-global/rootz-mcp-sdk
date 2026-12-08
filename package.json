@@ -21,7 +21,7 @@
   },
   "keywords": ["rootz", "mcp", "ai-memory", "archive", "attestation", "data-wallet", "polygon"],
   "author": "Rootz <dev@rootz.global>",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/rootz-global/rootz-mcp-sdk.git"
