@@ -210,4 +210,6 @@ Users install Desktop V6, it connects to the relay automatically, and your AI pl
 
 ## License
 
-MIT
+Apache License 2.0. See [LICENSE](LICENSE).
+
+Copyright 2026 Rootz Corp.
