@@ -113,7 +113,7 @@ if (toolCall.name.startsWith('rootz_')) {
 |--------|------------|--------|
 | **API Key** | Server-to-server (partners) | `X-API-Key: rootz_yourapp_KEY` |
 | **OAuth 2.1** | Browser-based AI (ChatGPT, Claude.ai) | `Authorization: Bearer <access_token>` |
-| **Wallet signature** | Direct wallet auth (EIP-191) | `Authorization: Bearer epistery:<token>` |
+| **Wallet signature** | Direct wallet auth (EIP-191) | `Authorization: Bearer <token>` (the token from `/w/{wallet}/auth/verify` already starts with `epistery:`; do not add it again) |
 
 ## The 45 MCP Tools (Grouped)
 

@@ -209,6 +209,8 @@ export interface McpResponse {
       type: 'text';
       text: string;
     }>;
+    /** MCP tool-level failure flag (the tool ran and reported an error) */
+    isError?: boolean;
   };
   error?: {
     code: number;
