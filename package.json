@@ -17,7 +17,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "node --test examples/test-connection.ts"
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "keywords": ["rootz", "mcp", "ai-memory", "archive", "attestation", "data-wallet", "polygon"],
   "author": "Rootz <dev@rootz.global>",
