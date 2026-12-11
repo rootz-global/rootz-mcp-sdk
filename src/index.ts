@@ -20,7 +20,7 @@
  *   const mcpName = toolNameMap['rootz_semantic_search']; // → 'semantic_search'
  */
 
-export { RootzMcpClient } from './client.js';
+export { RootzMcpClient, RootzToolError } from './client.js';
 export type { RootzMcpClientOptions, SignFunction } from './client.js';
 export { rootzTools, phase1Tools, phase2Tools, phase3Tools, toolNameMap } from './tools.js';
 export type { ToolDefinition, ToolParameterProperty } from './tools.js';

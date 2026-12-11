@@ -50,8 +50,9 @@ describe('RootzMcpClient', () => {
     assert.equal(client.isAuthenticated, true);
 
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].url, 'https://relay.example.test/auth/challenge?wallet=0xAbC%2F123');
-    assert.equal(calls[1].url, 'https://relay.example.test/auth/verify');
+    // Wallet-scoped auth routes: the root /auth/* paths are answered by nginx, not the relay.
+    assert.equal(calls[0].url, 'https://relay.example.test/w/0xAbC%2F123/auth/challenge?wallet=0xAbC%2F123');
+    assert.equal(calls[1].url, 'https://relay.example.test/w/0xAbC%2F123/auth/verify');
     const verifyBody = JSON.parse(calls[1].init.body);
     assert.equal(verifyBody.signature, 'sig:Sign this challenge: 123');
   });
@@ -87,7 +88,8 @@ describe('RootzMcpClient', () => {
 
     const out = await client.semanticSearch({ query: 'auth flow', limit: 3 });
     assert.equal(out, 'first line\nsecond line');
-    assert.equal(seenUrl, 'https://relay.example.test/w/0x1234/mcp');
+    // Tool calls go to POST /w/<wallet>/ (POST /w/<wallet>/mcp is a 404 on the relay).
+    assert.equal(seenUrl, 'https://relay.example.test/w/0x1234/');
     assert.equal(seenHeaders['X-API-Key'], 'rk_test');
     assert.equal(seenHeaders['X-Trace-Id'], 'trace-99');
     assert.equal(seenBody.method, 'tools/call');

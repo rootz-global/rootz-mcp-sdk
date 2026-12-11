@@ -9,7 +9,7 @@ SDK for integrating with the Rootz MCP Server. Provides sovereign AI archive, cr
 Rootz gives your AI platform's users **sovereign memory** — every AI conversation archived to their device, encrypted with their keys, searchable across all models.
 
 ```
-Your AI Platform → mcp.rootz.global/w/{user_wallet}/mcp → User's Desktop V6
+Your AI Platform → mcp.rootz.global/w/{user_wallet}/ → User's Desktop V6
                                                            (their device, their keys, their data)
 ```
 
@@ -40,6 +40,9 @@ const results = await client.semanticSearch({
   limit: 5,
 });
 ```
+
+If a tool runs but reports failure (MCP `result.isError: true`), the call throws a
+`RootzToolError` with `toolName` and `text`; it does not return the error text as a result.
 
 ## Add Rootz Tools to Your AI Model
 
@@ -114,7 +117,6 @@ See [docs/TOOL-CATALOG.md](docs/TOOL-CATALOG.md) for the complete reference with
 | Tool | MCP Name | Description |
 |------|----------|-------------|
 | `rootz_get_share_link` | `get_share_link` | Generate shareable proof URL |
-| `rootz_write_note` | `write_note` | Append signed note to Data Wallet |
 
 ### Phase 3: AI Coordination
 

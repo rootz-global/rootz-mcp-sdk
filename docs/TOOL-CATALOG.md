@@ -46,6 +46,11 @@ Create a Document Wallet — an AI-consumable document with cryptographic hash b
 ### write_note
 Append a signed, timestamped Note to an existing Data Wallet. Notes are append-only (tamper-evident log).
 
+> **Not available through the relay.** `write_note` exists only in the local stdio MCP server. Desktop V6's
+> HTTP MCP service, which is what the relay reaches, answers it with `Unknown tool: write_note`. Through the
+> relay, notes are written with `agent_write_note`, which needs an agent `sessionToken`. The SDK's
+> `writeNote()` throws for this reason.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `secretAddress` | string | Yes | Data Wallet address (0x...) |

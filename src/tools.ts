@@ -167,10 +167,11 @@ export const sessionTools: ToolDefinition[] = [
         'List past AI coding sessions. Shows session titles, dates, and message counts.',
       parameters: {
         type: 'object',
+        // Desktop's list_past_sessions accepts exactly query, hasErrors, limit.
         properties: {
-          projectSlug: { type: 'string', description: 'Filter to specific project' },
-          limit: { type: 'number', description: 'Max results (default: 20)' },
-          search: { type: 'string', description: 'Search session titles' },
+          query: { type: 'string', description: 'Search filter for sessions' },
+          hasErrors: { type: 'boolean', description: 'Only sessions that hit errors' },
+          limit: { type: 'number', description: 'Max results (default: 10)' },
         },
       },
     },
@@ -230,24 +231,9 @@ export const attestationTools: ToolDefinition[] = [
       },
     },
   },
-  {
-    type: 'function',
-    function: {
-      name: 'rootz_write_note',
-      description:
-        'Append a signed, timestamped note to an existing Data Wallet. ' +
-        'Notes are append-only — creates a tamper-evident log.',
-      parameters: {
-        type: 'object',
-        properties: {
-          secretAddress: { type: 'string', description: 'Data Wallet address (0x...)' },
-          content: { type: 'string', description: 'Note content' },
-          title: { type: 'string', description: 'Optional note title' },
-        },
-        required: ['secretAddress', 'content'],
-      },
-    },
-  },
+  // rootz_write_note was removed: the relay cannot reach a write_note tool
+  // (Desktop V6's HTTP MCP service only has the session-gated agent_write_note),
+  // so offering it to a model could only ever produce a failed call.
 ];
 
 // ============================================
@@ -308,7 +294,6 @@ export const toolNameMap: Record<string, string> = {
   rootz_get_session: 'get_session_context',
   rootz_get_project: 'get_project_context',
   rootz_get_share_link: 'get_share_link',
-  rootz_write_note: 'write_note',
   rootz_chat_post: 'ai_chat_post',
   rootz_chat_read: 'ai_chat_read',
 };
