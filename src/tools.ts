@@ -160,7 +160,7 @@ export const sessionTools: ToolDefinition[] = [
         properties: {
           query: { type: 'string', description: 'Search filter for sessions' },
           hasErrors: { type: 'boolean', description: 'Only sessions that hit errors' },
-          limit: { type: 'string', description: 'Max results (default: 10)' },
+          limit: { type: 'number', description: 'Max results (default: 10)' },
         },
       },
     },
