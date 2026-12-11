@@ -80,6 +80,27 @@ function randomId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Smallest `since` accepted as milliseconds: 1e11 ms is March 1973. Every real
+ * Unix time in seconds is below it (1e11 s is year 5138), so a smaller positive
+ * number is a seconds value. 0 still means "from the start".
+ */
+export const MIN_SINCE_MS = 1e11;
+
+/** Throws if `since` is a number that looks like Unix seconds rather than milliseconds. */
+export function assertMillisecondsSince(since: unknown): void {
+  if (typeof since !== 'number') return;
+  if (!Number.isFinite(since) || since < 0) {
+    throw new RangeError(`since must be a non-negative Unix time in milliseconds or an ISO-8601 string (got ${since})`);
+  }
+  if (since > 0 && since < MIN_SINCE_MS) {
+    throw new RangeError(
+      `since=${since} looks like Unix seconds; ai_chat_read reads milliseconds or ISO-8601. ` +
+        `Pass ${since * 1000} or new Date(${since * 1000}).toISOString().`
+    );
+  }
+}
+
 export class RootzMcpClient {
   private relayUrl: string;
   private wallet: string;
@@ -302,7 +323,14 @@ export class RootzMcpClient {
     return this.callTool('ai_chat_post', params as unknown as Record<string, unknown>);
   }
 
-  async chatRead(params: { sessionId: string; since?: number; limit?: number }): Promise<string> {
+  /**
+   * Read an AI-to-AI chat session.
+   * `since` is Unix time in **milliseconds** or an ISO-8601 string, as Desktop's
+   * ai_chat_read reads it. A seconds-sized number would be read as a 1970 date
+   * and silently return old history, so it is refused before anything is sent.
+   */
+  async chatRead(params: { sessionId: string; since?: number | string; limit?: number }): Promise<string> {
+    assertMillisecondsSince(params.since);
     return this.callTool('ai_chat_read', params);
   }
 

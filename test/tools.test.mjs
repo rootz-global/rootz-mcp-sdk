@@ -31,7 +31,8 @@ describe('rootzTools definitions', () => {
     assert.equal(byName.get('rootz_search_conversations').limit.type, 'number');
     assert.equal(byName.get('rootz_list_sessions').limit.type, 'number');
     assert.equal(byName.get('rootz_get_session').sessionNumber.type, 'number');
-    assert.equal(byName.get('rootz_chat_read').since.type, 'number');
+    assert.deepEqual(byName.get('rootz_chat_read').since.type, ['number', 'string']);
+    assert.match(byName.get('rootz_chat_read').since.description, /MILLISECONDS/);
     assert.equal(byName.get('rootz_chat_read').limit.type, 'number');
   });
 });

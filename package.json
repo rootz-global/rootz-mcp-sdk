@@ -1,6 +1,6 @@
 {
   "name": "@rootz/mcp-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SDK for integrating with Rootz MCP Server — sovereign AI archive, cross-model memory, and attestation",
   "type": "module",
   "main": "dist/index.js",

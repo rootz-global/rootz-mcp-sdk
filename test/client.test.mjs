@@ -168,4 +168,47 @@ describe('RootzMcpClient', () => {
     });
     await assert.rejects(() => timeoutClient.getArchiveStats(), /Request timeout after 20ms/);
   });
+
+  describe('chatRead since', () => {
+    function recordingClient() {
+      const sent = [];
+      const client = new RootzMcpClient({
+        relayUrl: 'https://relay.example.test',
+        wallet: '0x1234',
+        apiKey: 'rk_test',
+        fetch: async (url, init) => {
+          sent.push(JSON.parse(init.body));
+          return jsonResponse({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: 'ok' }] } });
+        },
+      });
+      return { client, sent };
+    }
+
+    it('refuses a seconds-sized since without sending anything', async () => {
+      const { client, sent } = recordingClient();
+      const seconds = 1765400000; // 2025-12-10 in Unix SECONDS; as ms it would be 1970-01-21
+      await assert.rejects(client.chatRead({ sessionId: 's1', since: seconds }), (err) => {
+        assert.ok(err instanceof RangeError);
+        assert.match(err.message, /looks like Unix seconds/);
+        assert.match(err.message, /1765400000000/);
+        return true;
+      });
+      assert.equal(sent.length, 0, 'a seconds value must never reach the relay as the window');
+    });
+
+    it('sends milliseconds and ISO-8601 unchanged, and allows 0', async () => {
+      const { client, sent } = recordingClient();
+      await client.chatRead({ sessionId: 's1', since: 1765400000000 });
+      await client.chatRead({ sessionId: 's1', since: '2026-12-10T21:00:00Z' });
+      await client.chatRead({ sessionId: 's1', since: 0 });
+      assert.deepEqual(sent.map((b) => b.params.arguments.since), [1765400000000, '2026-12-10T21:00:00Z', 0]);
+    });
+
+    it('refuses negative or non-finite numbers', async () => {
+      const { client, sent } = recordingClient();
+      await assert.rejects(client.chatRead({ sessionId: 's1', since: -1 }), RangeError);
+      await assert.rejects(client.chatRead({ sessionId: 's1', since: Number.NaN }), RangeError);
+      assert.equal(sent.length, 0);
+    });
+  });
 });

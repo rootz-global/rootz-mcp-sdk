@@ -270,7 +270,7 @@ Read messages from a chat session. Use `since` for polling.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `sessionId` | string | Yes | Chat session ID |
-| `since` | number | No | Unix timestamp — only messages after this |
+| `since` | number \| string | No | Only messages after this time: Unix **milliseconds** or ISO-8601. A seconds-sized number is refused by the SDK. |
 | `limit` | number | No | Max messages (default: 50) |
 | `sender` | string | No | Filter by sender |
 

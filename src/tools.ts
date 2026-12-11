@@ -11,7 +11,8 @@
  */
 
 export interface ToolParameterProperty {
-  type: string;
+  /** JSON Schema type; an array for a union, e.g. ['number', 'string']. */
+  type: string | string[];
   description: string;
   enum?: string[];
   items?: { type: string };
@@ -270,7 +271,12 @@ export const chatTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           sessionId: { type: 'string', description: 'Chat session ID' },
-          since: { type: 'number', description: 'Unix timestamp — only return messages after this time' },
+          since: {
+            type: ['number', 'string'],
+            description:
+              'Only return messages after this time: Unix time in MILLISECONDS (e.g. 1765400000000) ' +
+              'or an ISO-8601 string (e.g. "2026-12-10T21:00:00Z"). A seconds value is refused.',
+          },
           limit: { type: 'number', description: 'Max messages (default: 50)' },
         },
         required: ['sessionId'],
