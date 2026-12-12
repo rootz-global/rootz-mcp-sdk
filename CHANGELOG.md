@@ -24,7 +24,8 @@ Relay protocol (from Rootz's `fix/relay-protocol`):
 - A tool failure (`result.isError: true`) throws `RootzToolError` on JSON and SSE.
 - The request timeout covers reading the body, not only the headers.
 
-Also: custom `fetch` and `headers` options, token expiry check, CRLF-safe SSE
+Also: custom `fetch` and `headers` options (the default global `fetch` is bound to
+`globalThis`, so browsers and Workers do not throw "Illegal invocation"), token expiry check, CRLF-safe SSE
 parsing, and a drift test against the desktop's `tools/list` snapshot
 (`test/desktop-schema.test.mjs`, active once `test/fixtures/desktop-tools.json`
 is added).

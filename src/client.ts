@@ -119,7 +119,8 @@ export class RootzMcpClient {
     this.apiKey = options.apiKey;
     this.timeout = options.timeout || 60_000;
     this.customHeaders = options.headers ? { ...options.headers } : {};
-    this.fetchImpl = options.fetch || globalThis.fetch;
+    // Bind the default: Window.fetch and Workers fetch throw "Illegal invocation" when called with another receiver.
+    this.fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
   // ============================================

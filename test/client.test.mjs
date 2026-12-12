@@ -169,6 +169,24 @@ describe('RootzMcpClient', () => {
     await assert.rejects(() => timeoutClient.getArchiveStats(), /Request timeout after 20ms/);
   });
 
+  it('calls the default global fetch with globalThis as its receiver', async () => {
+    // Browsers and Workers throw "Illegal invocation" if fetch runs with any other `this`.
+    const realFetch = globalThis.fetch;
+    let receiverOk;
+    globalThis.fetch = function (url, init) {
+      receiverOk = this === globalThis || this === undefined;
+      if (!receiverOk) throw new TypeError('Illegal invocation');
+      return Promise.resolve(jsonResponse({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: 'ok' }] } }));
+    };
+    try {
+      const client = new RootzMcpClient({ relayUrl: 'https://relay.example.test', wallet: '0x1234', apiKey: 'rk_test' });
+      await client.getArchiveStats();
+      assert.equal(receiverOk, true);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   describe('chatRead since', () => {
     function recordingClient() {
       const sent = [];
