@@ -17,7 +17,8 @@ import { startMockRelay, testSign } from './mock-relay.mjs';
 const { RootzMcpClient } = sdk;
 const WALLET = '0x3f07D9De7d4f803D748f254c526Fa6F351e3f8b1'; // mixed case on purpose
 const WALLET_LC = WALLET.toLowerCase();
-const API_KEY = 'rootz_testsvc_0123456789abcdef';
+// Placeholder only: the mock relay accepts whatever key it is given, so no real key is needed.
+const API_KEY = 'fake-api-key';
 
 const settle = (p) => p.then((value) => ({ ok: true, value }), (err) => ({ ok: false, name: err?.name, message: String(err?.message ?? err), err }));
 
