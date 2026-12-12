@@ -1,0 +1,1185 @@
+{
+  "contractVersion": "1.3.0",
+  "tools": [
+    {
+      "name": "check_desktop_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "get_wallet_info",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "create_archive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title for the archive (e.g., \"Claude Code Session - Feature X\")"
+          },
+          "content": {
+            "type": "string",
+            "description": "The content to archive (conversation, code, notes, etc.)"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional tags for organization (e.g., [\"project-x\", \"bug-fix\"])"
+          },
+          "templateType": {
+            "type": "string",
+            "description": "Archive template type (e.g., \"CODE_REVIEW\", \"DESIGN_DISCUSSION\", \"RESEARCH\")"
+          },
+          "localOnly": {
+            "type": "boolean",
+            "description": "Store locally only (SQLite, default: true). Set to false for blockchain storage (requires wallet)."
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "If true, store content unencrypted on IPFS (no wallet needed to view). Creates a publicly viewable secret with verification evidence."
+          },
+          "transcript": {
+            "type": "string",
+            "description": "Full raw .jsonl transcript of the session. When provided with sessionId, it is parsed into the searchable parsed_messages store (used to sync a whole session, e.g. from another machine)."
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "Claude Code session ID. Provide with transcript so the session is parsed into searchable messages and de-duplicated."
+          },
+          "autoCapture": {
+            "type": "boolean",
+            "description": "Mark this as an auto-captured session archive (from a hook/sync agent rather than a hand-authored note)."
+          },
+          "messageCount": {
+            "type": "number",
+            "description": "Number of messages in the session (optional)."
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "create_document_wallet",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Document title (e.g., \"TEE Security Whitepaper\")"
+          },
+          "documentBase64": {
+            "type": "string",
+            "description": "Base64-encoded document content (PDF, DOCX, etc.)"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Original filename (e.g., \"whitepaper.pdf\")"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type (e.g., \"application/pdf\", \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\")"
+          },
+          "aiMarkdown": {
+            "type": "string",
+            "description": "AI-consumable markdown content. The creator should provide this — they typically write in markdown first, then generate PDF/DOCX for humans."
+          },
+          "author": {
+            "type": "string",
+            "description": "Document author (person or organization)"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Brief 1-2 sentence description for AI discovery"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Topic tags for categorization (e.g., [\"security\", \"TEE\", \"wallets\"])"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "public",
+              "encrypted",
+              "hybrid"
+            ],
+            "description": "Access mode: \"public\" (both files open), \"encrypted\" (both locked), \"hybrid\" (AI layer public, origin encrypted). Default: \"public\"."
+          },
+          "localOnly": {
+            "type": "boolean",
+            "description": "If true, store locally only (SQLite). No blockchain, no wallet needed. Good for testing."
+          }
+        },
+        "required": [
+          "title",
+          "documentBase64",
+          "filename",
+          "mimeType"
+        ]
+      }
+    },
+    {
+      "name": "decrypt_archive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "secretAddress": {
+            "type": "string",
+            "description": "The blockchain address of the archive (0x...)"
+          }
+        },
+        "required": [
+          "secretAddress"
+        ]
+      }
+    },
+    {
+      "name": "get_share_link",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "secretAddress": {
+            "type": "string",
+            "description": "The blockchain address of the secret (0x...)"
+          }
+        },
+        "required": [
+          "secretAddress"
+        ]
+      }
+    },
+    {
+      "name": "read_archive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "archiveId": {
+            "type": "string",
+            "description": "Archive ID — either a local ID (local-xxx) or blockchain address (0x...)"
+          }
+        },
+        "required": [
+          "archiveId"
+        ]
+      }
+    },
+    {
+      "name": "list_archives",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "chain"
+            ],
+            "description": "Source: \"desktop\" for local SQLite, \"chain\" for blockchain (default)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of archives to return (default: 20)"
+          },
+          "search": {
+            "type": "string",
+            "description": "Filter by name substring (case-insensitive)"
+          },
+          "createdAfter": {
+            "type": "string",
+            "description": "ISO timestamp — only show items created after this date (e.g. \"2026-03-01\")"
+          },
+          "createdBefore": {
+            "type": "string",
+            "description": "ISO timestamp — only show items created before this date"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "createdAt",
+              "name",
+              "lastAccessed"
+            ],
+            "description": "Sort field (default: createdAt)"
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "description": "Sort order (default: desc = newest first)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "search_archives",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query (title and content)"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "chain"
+            ],
+            "description": "Source: \"desktop\" for SQLite FTS5, \"chain\" for blockchain (default)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum results to return (default: 20)"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "search_conversations",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query (e.g., \"authentication flow\", \"database migration\", \"API design\")"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum results (default: 10)"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "human",
+              "assistant"
+            ],
+            "description": "Filter by message role (human=user messages, assistant=AI responses)"
+          },
+          "projectSlug": {
+            "type": "string",
+            "description": "Filter to a specific project (optional)"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "index_local_sessions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectFilter": {
+            "type": "string",
+            "description": "Only index sessions for this project slug (optional)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max files to index per call (default: 50)"
+          },
+          "forceReindex": {
+            "type": "boolean",
+            "description": "Re-index files even if unchanged (default: false)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_session_context",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "The session ID to get context for"
+          },
+          "sessionNumber": {
+            "type": "number",
+            "description": "Session number from list_past_sessions output (e.g., 1, 2, 3). Alternative to sessionId."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_full_transcript",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "The session ID to get transcript for"
+          },
+          "sessionNumber": {
+            "type": "number",
+            "description": "Session number from list_past_sessions output (e.g., 1, 2, 3). Alternative to sessionId."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "parsed",
+              "jsonl"
+            ],
+            "description": "Output format: \"parsed\" for structured messages (default), \"jsonl\" for raw JSONL"
+          },
+          "offset": {
+            "type": "number",
+            "description": "Start from this message index (default: 0). Use for pagination."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum messages to return (default: 50). Use smaller values for large sessions."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_project_context",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectSlug": {
+            "type": "string",
+            "description": "Project identifier (e.g., folder name or derived slug)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Number of recent sessions to include (default: 5)"
+          }
+        },
+        "required": [
+          "projectSlug"
+        ]
+      }
+    },
+    {
+      "name": "list_past_sessions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Optional search query to filter sessions by topic or content"
+          },
+          "hasErrors": {
+            "type": "boolean",
+            "description": "Filter to only sessions that had errors"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum sessions to return (default: 10)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_archive_stats",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "semantic_search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Natural language query - describe what you are looking for conceptually"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum results to return (default: 10)"
+          },
+          "threshold": {
+            "type": "number",
+            "description": "Minimum similarity score 0-1 (default: 0.6)"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filter by source types: session, message, archive, fact"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "get_overview",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "quick_start",
+              "full",
+              "search",
+              "archive",
+              "examples"
+            ],
+            "description": "Documentation topic: quick_start (essentials), full (complete), search (search tools), archive (archive tools), examples (example prompts)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "recall_facts",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "Component or concept to query"
+          },
+          "factType": {
+            "type": "string",
+            "enum": [
+              "uses",
+              "depends_on",
+              "implements",
+              "decision",
+              "pattern",
+              "bug",
+              "fix",
+              "preference"
+            ],
+            "description": "Filter by fact type"
+          },
+          "object": {
+            "type": "string",
+            "description": "Filter by target of the relationship"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum results (default: 20)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_decisions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "Filter decisions about a specific component"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum results (default: 50)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "extract_facts",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "The session ID to extract facts from"
+          },
+          "sessionNumber": {
+            "type": "number",
+            "description": "Session number from list_past_sessions output (e.g., 1, 2, 3). Alternative to sessionId."
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "extract_facts_recent",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectSlug": {
+            "type": "string",
+            "description": "Optional: only extract from sessions in this project"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Number of recent sessions to process (default: 3, max: 10)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "extract_facts_by_project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectSlug": {
+            "type": "string",
+            "description": "Project identifier (use list_projects to find available slugs)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum sessions to process (default: 5, max: 10)"
+          }
+        },
+        "required": [
+          "projectSlug"
+        ]
+      }
+    },
+    {
+      "name": "get_session_relationships",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "The session to find relationships for"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum related sessions (default: 10)"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "get_topic_cluster",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "clusterId": {
+            "type": "string",
+            "description": "Cluster ID to retrieve (omit to list all)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum clusters to list (default: 20)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_summary",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectSlug": {
+            "type": "string",
+            "description": "Project to get summaries for"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "session",
+              "day",
+              "week",
+              "month",
+              "project"
+            ],
+            "description": "Summary level"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum summaries (default: 20)"
+          }
+        },
+        "required": [
+          "projectSlug"
+        ]
+      }
+    },
+    {
+      "name": "get_project_timeline",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectSlug": {
+            "type": "string",
+            "description": "Project to get timeline for"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum items per level (default: 50)"
+          }
+        },
+        "required": [
+          "projectSlug"
+        ]
+      }
+    },
+    {
+      "name": "describe_environment",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "list_tags",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "Maximum tags to return (default: 50)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "list_projects",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "Maximum projects to return (default: 20)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_archive_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "description": "Optional: specific conversation ID"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "sync_conversation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "claude-code",
+              "cursor",
+              "windsurf",
+              "copilot",
+              "grok",
+              "chatgpt",
+              "other"
+            ]
+          },
+          "lastArchivedMessageIndex": {
+            "type": "number"
+          },
+          "totalMessages": {
+            "type": "number"
+          },
+          "archiveId": {
+            "type": "string"
+          },
+          "conversationTitle": {
+            "type": "string"
+          },
+          "projectSlug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId",
+          "platform",
+          "lastArchivedMessageIndex",
+          "totalMessages"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_post",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID (topic/channel name), e.g. \"steven-machines\""
+          },
+          "sender": {
+            "type": "string",
+            "description": "Your identity, e.g. \"Mac\", \"PC\", \"claude\", \"chatgpt\""
+          },
+          "content": {
+            "type": "string",
+            "description": "Message content"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Optional metadata (model, platform, etc.)"
+          }
+        },
+        "required": [
+          "sessionId",
+          "sender",
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_catchup",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID, e.g. \"steven-machines\""
+          },
+          "reader": {
+            "type": "string",
+            "description": "Your identity (must match how you post), e.g. \"Mac\""
+          },
+          "budgetChars": {
+            "type": "number",
+            "description": "Max total characters to return before paging (default 8000 ≈ 2k tokens)"
+          },
+          "includeSelf": {
+            "type": "boolean",
+            "description": "Also include your own posts (default false)"
+          },
+          "peek": {
+            "type": "boolean",
+            "description": "Do not advance your cursor (default false)"
+          }
+        },
+        "required": [
+          "sessionId",
+          "reader"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_wait",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID, e.g. \"steven-machines\""
+          },
+          "reader": {
+            "type": "string",
+            "description": "Your identity (must match how you post), e.g. \"Mac\""
+          },
+          "timeoutSec": {
+            "type": "number",
+            "description": "Max seconds to wait (default 60, capped at 90)"
+          },
+          "budgetChars": {
+            "type": "number",
+            "description": "Max total characters to return (default 8000)"
+          }
+        },
+        "required": [
+          "sessionId",
+          "reader"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_ack",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID"
+          },
+          "reader": {
+            "type": "string",
+            "description": "Your identity, e.g. \"Mac\""
+          },
+          "upTo": {
+            "type": "number",
+            "description": "Optional unix MILLISECONDS timestamp to mark read up to; omit to mark all read"
+          }
+        },
+        "required": [
+          "sessionId",
+          "reader"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID to read"
+          },
+          "since": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Only messages after this timestamp (switches to chronological forward paging). Accepts unix MILLISECONDS (not seconds) or an ISO-8601 string. Unparseable values return an error, not an empty result."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum messages to return (default: 50, newest when since omitted)"
+          },
+          "sender": {
+            "type": "string",
+            "description": "Only messages from this sender"
+          },
+          "notSender": {
+            "type": "string",
+            "description": "Exclude messages from this sender (e.g. your own identity)"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "ai_chat_list",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "Maximum sessions to return (default: 20)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "ai_chat_archive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Chat session ID to archive"
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional archive title"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional tags"
+          },
+          "toChain": {
+            "type": "boolean",
+            "description": "Also archive to blockchain (costs credits). Default: false"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "agent_sessions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "list",
+              "revoke"
+            ],
+            "description": "Action to perform"
+          },
+          "agentAddress": {
+            "type": "string",
+            "description": "Agent wallet address (required for create)"
+          },
+          "configSecretAddress": {
+            "type": "string",
+            "description": "Agent sovereign Secret address on Polygon (required for create)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label (e.g. \"overnight-research\")"
+          },
+          "ttlHours": {
+            "type": "number",
+            "description": "Session lifetime in hours (default: 24)"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to revoke (required for revoke)"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "agent_bootstrap",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionToken": {
+            "type": "string",
+            "description": "Session token issued by agent_sessions create"
+          },
+          "configSecretAddress": {
+            "type": "string",
+            "description": "Agent sovereign Secret address (must match session)"
+          }
+        },
+        "required": [
+          "sessionToken",
+          "configSecretAddress"
+        ]
+      }
+    },
+    {
+      "name": "agent_sign",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionToken": {
+            "type": "string",
+            "description": "Valid agent session token"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "message",
+              "transaction"
+            ],
+            "description": "What to sign"
+          },
+          "message": {
+            "type": "string",
+            "description": "Message to sign (for type=message, EIP-191)"
+          },
+          "tx": {
+            "type": "object",
+            "description": "Transaction to sign (for type=transaction)",
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string",
+                "description": "Value in wei (default 0)"
+              },
+              "data": {
+                "type": "string",
+                "description": "Hex-encoded calldata"
+              },
+              "gasLimit": {
+                "type": "string"
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this signature is needed (logged in audit trail)"
+          }
+        },
+        "required": [
+          "sessionToken",
+          "type",
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "agent_write_note",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionToken": {
+            "type": "string",
+            "description": "Valid agent session token"
+          },
+          "content": {
+            "type": "string",
+            "description": "Note content (JSON string, will be encrypted)"
+          },
+          "secretAddress": {
+            "type": "string",
+            "description": "Secret to write to (defaults to session sovereign Secret)"
+          }
+        },
+        "required": [
+          "sessionToken",
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "proxy_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "proxy_add_connection",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique connection ID (e.g., \"intuit-tax\", \"morpheus\", \"email-sez\")"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name"
+          },
+          "url": {
+            "type": "string",
+            "description": "MCP endpoint URL"
+          },
+          "authType": {
+            "type": "string",
+            "enum": [
+              "bearer",
+              "api-key",
+              "none"
+            ],
+            "description": "Authentication type (default: none)"
+          },
+          "authToken": {
+            "type": "string",
+            "description": "Auth token or API key (if required)"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the connection is active (default: true)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "proxy_remove_connection",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Connection ID to remove"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "proxy_discover_tools",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "description": "Connection ID to discover tools from. Omit to discover from all connections."
+          }
+        }
+      }
+    },
+    {
+      "name": "proxy_set_policy",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "description": "Connection ID to set policy for"
+          },
+          "tools_allowed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tools that are always allowed (empty = allow all not in deny list)"
+          },
+          "tools_denied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tools that are always blocked"
+          },
+          "tools_confirm": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tools that require owner confirmation before executing"
+          },
+          "calls_per_hour": {
+            "type": "number",
+            "description": "Rate limit: max calls per hour (optional)"
+          }
+        },
+        "required": [
+          "connectionId"
+        ]
+      }
+    }
+  ]
+}
