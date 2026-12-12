@@ -10,6 +10,14 @@
  *   const response = await openai.chat({ tools: [...yourTools, ...rootzTools] });
  */
 
+export interface ToolParameterProperty {
+  /** JSON Schema type; an array for a union, e.g. ['number', 'string']. */
+  type: string | string[];
+  description: string;
+  enum?: string[];
+  items?: { type: string };
+}
+
 export interface ToolDefinition {
   type: 'function';
   function: {
@@ -17,7 +25,7 @@ export interface ToolDefinition {
     description: string;
     parameters: {
       type: 'object';
-      properties: Record<string, { type: string; description: string; enum?: string[] }>;
+      properties: Record<string, ToolParameterProperty>;
       required?: string[];
     };
   };
@@ -42,7 +50,11 @@ export const archiveTools: ToolDefinition[] = [
         properties: {
           title: { type: 'string', description: 'Archive title (e.g., "GPT-4 — Auth system design")' },
           content: { type: 'string', description: 'Content to archive (conversation, code, analysis)' },
-          tags: { type: 'string', description: 'Comma-separated tags (e.g., "auth,design,gpt-4")' },
+          tags: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Tags for categorizing the archive (e.g., ["auth", "design", "gpt-4"])',
+          },
           templateType: {
             type: 'string',
             description: 'Content type',
@@ -68,7 +80,7 @@ export const searchTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Natural language description of what to find' },
-          limit: { type: 'string', description: 'Max results (default: 5)' },
+          limit: { type: 'number', description: 'Max results (default: 5)' },
         },
         required: ['query'],
       },
@@ -85,7 +97,7 @@ export const searchTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Search keywords' },
-          limit: { type: 'string', description: 'Max results (default: 20)' },
+          limit: { type: 'number', description: 'Max results (default: 20)' },
         },
         required: ['query'],
       },
@@ -122,7 +134,7 @@ export const searchTools: ToolDefinition[] = [
       parameters: {
         type: 'object',
         properties: {
-          limit: { type: 'string', description: 'Max results (default: 20)' },
+          limit: { type: 'number', description: 'Max results (default: 20)' },
         },
       },
     },
@@ -139,7 +151,7 @@ export const searchTools: ToolDefinition[] = [
         properties: {
           query: { type: 'string', description: 'Search query' },
           role: { type: 'string', description: 'Filter by role', enum: ['human', 'assistant'] },
-          limit: { type: 'string', description: 'Max results (default: 10)' },
+          limit: { type: 'number', description: 'Max results (default: 10)' },
         },
         required: ['query'],
       },
@@ -156,10 +168,11 @@ export const sessionTools: ToolDefinition[] = [
         'List past AI coding sessions. Shows session titles, dates, and message counts.',
       parameters: {
         type: 'object',
+        // Desktop's list_past_sessions accepts exactly query, hasErrors, limit.
         properties: {
-          projectSlug: { type: 'string', description: 'Filter to specific project' },
-          limit: { type: 'string', description: 'Max results (default: 20)' },
-          search: { type: 'string', description: 'Search session titles' },
+          query: { type: 'string', description: 'Search filter for sessions' },
+          hasErrors: { type: 'boolean', description: 'Only sessions that hit errors' },
+          limit: { type: 'number', description: 'Max results (default: 10)' },
         },
       },
     },
@@ -173,7 +186,7 @@ export const sessionTools: ToolDefinition[] = [
       parameters: {
         type: 'object',
         properties: {
-          sessionNumber: { type: 'string', description: 'Session number from rootz_list_sessions' },
+          sessionNumber: { type: 'number', description: 'Session number from rootz_list_sessions' },
           sessionId: { type: 'string', description: 'Session UUID (alternative to number)' },
         },
       },
@@ -219,24 +232,9 @@ export const attestationTools: ToolDefinition[] = [
       },
     },
   },
-  {
-    type: 'function',
-    function: {
-      name: 'rootz_write_note',
-      description:
-        'Append a signed, timestamped note to an existing Data Wallet. ' +
-        'Notes are append-only — creates a tamper-evident log.',
-      parameters: {
-        type: 'object',
-        properties: {
-          secretAddress: { type: 'string', description: 'Data Wallet address (0x...)' },
-          content: { type: 'string', description: 'Note content' },
-          title: { type: 'string', description: 'Optional note title' },
-        },
-        required: ['secretAddress', 'content'],
-      },
-    },
-  },
+  // rootz_write_note was removed: the relay cannot reach a write_note tool
+  // (Desktop V6's HTTP MCP service only has the session-gated agent_write_note),
+  // so offering it to a model could only ever produce a failed call.
 ];
 
 // ============================================
@@ -273,8 +271,13 @@ export const chatTools: ToolDefinition[] = [
         type: 'object',
         properties: {
           sessionId: { type: 'string', description: 'Chat session ID' },
-          since: { type: 'string', description: 'Unix timestamp — only return messages after this time' },
-          limit: { type: 'string', description: 'Max messages (default: 50)' },
+          since: {
+            type: ['number', 'string'],
+            description:
+              'Only return messages after this time: Unix time in MILLISECONDS (e.g. 1765400000000) ' +
+              'or an ISO-8601 string (e.g. "2026-12-10T21:00:00Z"). A seconds value is refused.',
+          },
+          limit: { type: 'number', description: 'Max messages (default: 50)' },
         },
         required: ['sessionId'],
       },
@@ -297,7 +300,6 @@ export const toolNameMap: Record<string, string> = {
   rootz_get_session: 'get_session_context',
   rootz_get_project: 'get_project_context',
   rootz_get_share_link: 'get_share_link',
-  rootz_write_note: 'write_note',
   rootz_chat_post: 'ai_chat_post',
   rootz_chat_read: 'ai_chat_read',
 };

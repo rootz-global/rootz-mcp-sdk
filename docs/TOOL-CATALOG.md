@@ -46,6 +46,11 @@ Create a Document Wallet — an AI-consumable document with cryptographic hash b
 ### write_note
 Append a signed, timestamped Note to an existing Data Wallet. Notes are append-only (tamper-evident log).
 
+> **Not available through the relay.** `write_note` exists only in the local stdio MCP server. Desktop V6's
+> HTTP MCP service, which is what the relay reaches, answers it with `Unknown tool: write_note`. Through the
+> relay, notes are written with `agent_write_note`, which needs an agent `sessionToken`. The SDK's
+> `writeNote()` throws for this reason.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `secretAddress` | string | Yes | Data Wallet address (0x...) |
@@ -265,7 +270,7 @@ Read messages from a chat session. Use `since` for polling.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `sessionId` | string | Yes | Chat session ID |
-| `since` | number | No | Unix timestamp — only messages after this |
+| `since` | number \| string | No | Only messages after this time: Unix **milliseconds** or ISO-8601. A seconds-sized number is refused by the SDK. |
 | `limit` | number | No | Max messages (default: 50) |
 | `sender` | string | No | Filter by sender |
 

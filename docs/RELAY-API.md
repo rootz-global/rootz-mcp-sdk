@@ -81,9 +81,10 @@ Direct wallet authentication for Desktop-to-Relay connection.
 
 3. POST /w/{wallet}/auth/verify
    { wallet, challenge, signature }
-   → { token, expiresAt }
+   → { token, expiresAt, wallet }   (token already starts with "epistery:")
 
-4. Use token: Authorization: Bearer epistery:{token}
+4. Use token as issued: Authorization: Bearer {token}
+   (the relay strips "epistery:" once; adding a second prefix fails verification)
 ```
 
 Challenge message format:
@@ -185,17 +186,31 @@ POST /w/{wallet}/tools/call
 POST /w/{wallet}/initialize
 ```
 
-These work identically to the root POST with the method in the body.
+They take the method from the path, but they are **not** identical to the root POST:
+
+- They accept only `Authorization: Bearer ...`. `X-API-Key` (and `?api_key=`) is ignored, so an
+  API-key caller gets `401 "Authentication required."`. API-key callers must use `POST /w/{wallet}/`.
+- With no `Authorization` header the 401 message is `"Authentication required."` (the root POST says
+  `"Authentication required. Use OAuth 2.1 to obtain an access token."`).
+
+The SDK uses `POST /w/{wallet}/` only.
 
 ## Error Responses
 
 | HTTP Code | JSON-RPC Error | Meaning |
 |-----------|---------------|---------|
+| 400 | `-32600` | Body is not a JSON-RPC request (missing `jsonrpc` or `method`) |
 | 401 | `-32001` | Not authenticated — missing or invalid API key/token |
 | 403 | `-32001` | API key wallet doesn't match URL wallet |
 | 423 | — | Wallet is locked by owner |
-| 502 | `-32603` | Desktop V6 not connected (offline) |
-| 504 | `-32603` | Desktop V6 timeout (tool execution too slow) |
+| 503 | `-32002` | Desktop V6 not connected (offline): `"Desktop not connected. ..."` |
+| **200** | `-32603` | Desktop did not answer within the relay's 120 s window: `"Request timeout"`. The HTTP status is 200; the failure is only in the JSON-RPC `error`. |
+
+A tool that ran and failed comes back as HTTP 200 with `result.isError: true` and the reason in
+`result.content`; the SDK throws `RootzToolError` for it.
+
+The SDK's own default timeout (60 s) is shorter than the relay's 120 s, so a slow tool usually ends as
+the SDK's `Request timeout after 60000ms` before the relay's `-32603` arrives.
 
 ### 401 with WWW-Authenticate (ChatGPT Discovery)
 
@@ -240,8 +255,16 @@ Currently no rate limits enforced. Future: per-API-key rate limiting via `proxy_
 
 ## CORS
 
-The relay accepts requests from any origin (`Access-Control-Allow-Origin: *`) with the following headers allowed:
-- `Content-Type`, `Authorization`, `X-API-Key`, `X-Epistery-Delegation`, `MCP-Protocol-Version`, `Mcp-Session-Id`
+In production, nginx answers the CORS preflight (`OPTIONS`) itself, before the relay sees it:
+
+- `Access-Control-Allow-Headers: Content-Type, Authorization` only. `X-API-Key` is **not** allowed.
+- `Access-Control-Allow-Origin` is sent only for origins on nginx's list (rootz.global sites and
+  `http://localhost`); any other origin gets no `Allow-Origin` header.
+
+So a browser page cannot use API-key auth against the relay, and a browser page on another origin
+cannot call it at all. Server-to-server callers (the SDK's intended use) are not affected by CORS.
+(Checked 2026-12-08: `OPTIONS /w/{wallet}/` from `https://example.com` asking for `x-api-key` returned
+204 with `allow-headers: Content-Type, Authorization` and no `allow-origin`.)
 
 ## WebSocket (Desktop V6 Connection)
 
